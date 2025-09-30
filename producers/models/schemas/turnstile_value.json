@@ -1,0 +1,10 @@
+{
+	"namespace": "com.udacity",
+	"type": "record",
+	"name": "turnstile.value",
+	"fields": [
+		{"name": "station_id", "type": "int"},
+		{"name": "train_id", "type": "string"},
+		{"name": "line", "type": "string"}
+	]
+}

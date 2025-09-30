@@ -41,7 +41,7 @@ class Station(Producer):
 			topic_name,
 			key_schema=Station.key_schema,
 			value_schema=Station.value_schema,
-			num_partitions=2, #  Events from one station are stored in 1 topic, and that topic is split into 2 partitions
+			num_partitions=2, # Events from one station are stored in 1 topic, and each is split into 2 partitions
 			num_replicas=1 
 		)
 
@@ -51,4 +51,62 @@ class Station(Producer):
 		self.dir_b = direction_b
 		self.a_train = None
 		self.b_train = None
-		self.turnstile = Turnstile(self)
+		self.turnstile = Turnstile(self) 
+
+	def run(self, train, direction, prev_station_id, prev_direction):
+		"""Simulates train arrivals at this station"""
+
+		if train is None: 
+			logger.info(f"None value {train}, {direction}, {prev_station_id}, {prev_direction}")
+			return 
+		
+		logger.info(f"Publish train: {self.topic_name}: {train.train_id} | direction {direction} | line: {self.color.name} "
+					f"prev_station_id: {prev_station_id} | prev_direction: {prev_direction} | station {self.station_id}")
+
+		# Sending arrival event to Kafka 
+		self.producer.produce(
+			topic=self.topic_name,
+			key={"timestamp": self.time_millis()},
+			value_schema=self.value_schema,
+			key_schema=self.key_schema,
+
+			# arrival event 
+			value={
+				"station_id": self.station_id,
+				"train_id": self.train_id,
+				"direction": direction,
+				"line": self.color.name,
+				"train_status": train.status.name,
+				"prev_station_id": prev_station_id or 1,
+				"prev_direction": prev_direction or "unknown"
+			}
+		)
+
+	def __str__(self):
+		return "Station | {:^5} | {:<30} | Direction A: | {:^5} | departing to {:<30} | Direction B: | {:^5} | departing to {:<30} | ".format(
+				self.station_id,
+				self.name,
+				self.a_train.train_id if self.a_train is not None else "---",
+				self.dir_a.name if self.dir_a is not None else "---",
+				self.b_train.train_id if self.b_train is not None else "---",
+				self.dir_b.name if self.dir_b is not None else "---",
+		)
+	
+	def __repr__(self):
+		return str(self)
+	
+	def arrive_a(self, train, prev_station_id, prev_direction):
+		"""Denotes a train arrival at this station in the 'a' direction"""
+		self.a_train = train
+		self.run(train, "a", prev_station_id, prev_direction)
+
+	def arrive_b(self, train, prev_station_id, prev_direction):
+		"""Denotes a train arrival at this station in the 'b' direction"""
+		self.b_train = train
+		self.run(train, "b", prev_station_id, prev_direction)
+
+	def close(self):
+		"""Prepares the producer for exit by cleaning up the producer"""
+		self.turnstile.close()
+		super(Station, self).close()
+	

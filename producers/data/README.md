@@ -1,0 +1,2 @@
+- `ridership_seed.csv`: containing historical ridership data for CTA stations from October 2018 
+- `ridership_curve.csv`: containing hourly ridership ratio patterns (0-24 hours) which shows how ridership varies throughout the day (peak hours vs off-peak)

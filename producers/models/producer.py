@@ -14,8 +14,6 @@ from settings import BROKER_URL, SCHEMA_REGISTRY_URL
 logger = logging.getLogger(__name__)
 
 class Producer: 
-	"""Defines and provides common functionality amogst Producers"""
-	
 	# Tracks existing topics across all Producer instances 
 	existing_topics = set([]) 
 
@@ -27,7 +25,6 @@ class Producer:
 		num_partitions=1, 
 		num_replicas=1		
 	):
-		"""Initializes a Producer object with basic settings"""
 		self.topic_name = topic_name
 		self.key_schema = key_schema
 		self.value_schema = value_schema
@@ -43,7 +40,7 @@ class Producer:
 		self.producer = AvroProducer(self.broker_properties, schema_registry=schema_registry)
 		
 		# Kafka Admin
-		# AdminClient helps developers interact with Kafka cluster using Python code 
+		# AdminClient helps us interact with Kafka cluster using Python code 
 		# instead of cli command 
 		self.admin = AdminClient(self.broker_properties)
 
@@ -85,6 +82,7 @@ class Producer:
 		# flush() call gives a convenient way to ensure all previously sent messages have actually completed.
 		self.producer.flush()
 
-	def time_millis(self):
+	@staticmethod
+	def time_millis():
 		"""Use this function to get the key for Kafka Events"""
 		return int(round(time.time() * 1000))
