@@ -35,13 +35,13 @@ class Station(Producer):
 				.replace("'", "")
 		)
 
+		# Arrival events from one station are stored in 1 topic, and each is split into 2 partition
 		topic_name = f"org.chicago.cta.station.arrivals.{station_name}" 
-
 		super().init(
-			topic_name,
+			topic_name=topic_name,
 			key_schema=Station.key_schema,
 			value_schema=Station.value_schema,
-			num_partitions=2, # Events from one station are stored in 1 topic, and each is split into 2 partitions
+			num_partitions=2,
 			num_replicas=1 
 		)
 
@@ -51,7 +51,9 @@ class Station(Producer):
 		self.dir_b = direction_b
 		self.a_train = None
 		self.b_train = None
-		self.turnstile = Turnstile(self) 
+		
+		# Each station has a turnstile -> Composition  
+		self.turnstile = Turnstile(self)  
 
 	def run(self, train, direction, prev_station_id, prev_direction):
 		"""Simulates train arrivals at this station"""
@@ -63,7 +65,7 @@ class Station(Producer):
 		logger.info(f"Publish train: {self.topic_name}: {train.train_id} | direction {direction} | line: {self.color.name} "
 					f"prev_station_id: {prev_station_id} | prev_direction: {prev_direction} | station {self.station_id}")
 
-		# Sending arrival event to Kafka 
+		# Sending train arrival event to Kafka 
 		self.producer.produce(
 			topic=self.topic_name,
 			key={"timestamp": self.time_millis()},

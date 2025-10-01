@@ -30,7 +30,6 @@ class TurnstileHardware:
             round(self.metrics_df.iloc[0]["avg_sunday-holiday_rides"])
         )
 
-	# https://www.geeksforgeeks.org/python/classmethod-in-python/
     @classmethod
     def _load_data(cls):
         if cls.curve_df is None:
@@ -44,14 +43,19 @@ class TurnstileHardware:
 
     def get_entries(self, timestamp, time_step):
         """Returns the number of turnstile entries for the given timeframe"""
+        
         hour_curve = TurnstileHardware.curve_df[
             TurnstileHardware.curve_df["hour"] == timestamp.hour
         ]
+        # entries / total  
         ratio = hour_curve.iloc[0]["ridership_ratio"]
-        total_steps = int(60 / (60 / time_step.total_seconds()))
 
+        # Time steps in 1 hour
+        total_steps = int(3600 / time_step.total_seconds())
+
+        # total         
         num_riders = 0
-        dow = timestamp.weekday()
+        dow = timestamp.weekday() # 0=Monday, 6=Sunday
         if dow >= 0 or dow < 5:
             num_riders = self.weekday_ridership
         elif dow == 6:
@@ -59,7 +63,9 @@ class TurnstileHardware:
         else:
             num_riders = self.sunday_ridership
 
-        # Calculate approximation of number of entries for this simulation step
+        # Calculate approximation of number of entries for each time step
         num_entries = int(math.floor(num_riders * ratio / total_steps))
+
         # Introduce some randomness in the data
+        # random.choice: chose random value in range 
         return max(num_entries + random.choice(range(-5, 5)), 0)
